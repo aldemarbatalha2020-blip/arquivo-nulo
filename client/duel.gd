@@ -24,6 +24,7 @@ const Scope := preload("res://duel_scope.gd")
 var shoot: Button
 var again: Button
 var copy: Button
+var leave: Button
 var create: Button
 var enter: Button
 var network: HTTPRequest
@@ -94,10 +95,11 @@ func build() -> void:
 	stack.add_theme_constant_override("separation",7)
 	var top := HBoxContainer.new()
 	stack.add_child(top)
-	var brand := text_line("ARQUIVO NULO    /    MODO VERSUS",15,CYAN)
+	var brand := text_line("ALDEMAR STUDIOS    /    ARENA COMPETITIVA",15,CYAN)
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(brand)
-	top.add_child(action("VOLTAR AO MENU",go_back))
+	leave = action("SAIR DA ARENA",go_back)
+	top.add_child(leave)
 	stack.add_child(text_line("MIRA FANTASMA",32))
 	error_label = text_line("",15,AMBER)
 	error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -107,8 +109,8 @@ func build() -> void:
 	lobby.alignment = BoxContainer.ALIGNMENT_CENTER
 	lobby.add_theme_constant_override("separation",12)
 	stack.add_child(lobby)
-	lobby.add_child(text_line("ARENA ONLINE  •  2 JOGADORES  •  4 RODADAS",20,CYAN))
-	var expl := text_line("Um agente se esconde. O outro tenta acertá-lo com pulsos de luz.\nOs papéis se invertem a cada rodada. Vence quem somar mais pontos.",18,MUTE)
+	lobby.add_child(text_line("DUELO DE MIRA  •  2 JOGADORES  •  4 RODADAS",20,CYAN))
+	var expl := text_line("Escolha um abrigo ou procure o rival pelo visor.\nOs papéis se invertem a cada rodada. Vence quem somar mais pontos.",18,MUTE)
 	expl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lobby.add_child(expl)
 	create = action("CRIAR ARENA",func(): send("create"))
@@ -175,7 +177,20 @@ func build() -> void:
 	render()
 
 func go_back() -> void:
-	get_tree().change_scene_to_file("res://main.tscn")
+	if state.is_empty():
+		return
+	network.cancel_request()
+	busy = false
+	state.clear()
+	token = ""
+	selected = -1
+	current_stage = ""
+	current_round = 0
+	pending = ""
+	retry_note = ""
+	code_box.clear()
+	error_label.text = ""
+	render()
 
 func join_room() -> void:
 	var code := code_box.text.strip_edges().to_upper()
@@ -207,7 +222,10 @@ func receive(result: int, code: int, _headers: PackedStringArray, data: PackedBy
 	busy = false
 	received_at = Time.get_ticks_msec() if code == 200 else received_at
 	next_poll = Time.get_ticks_msec()+350
-	var answer: Variant = JSON.parse_string(data.get_string_from_utf8())
+	var answer: Variant = null
+	var decoded := JSON.new()
+	if result == HTTPRequest.RESULT_SUCCESS and not data.is_empty() and decoded.parse(data.get_string_from_utf8()) == OK:
+		answer = decoded.data
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or not answer is Dictionary:
 		error_label.text = str(answer.get("message","Servidor indisponível.")) if answer is Dictionary else "Sem resposta da arena. Verifique a conexão."
 		if code in [403,404] and request_action == "tick":
@@ -278,6 +296,7 @@ func _process(_dt: float) -> void:
 
 func render() -> void:
 	var active := not state.is_empty()
+	leave.visible = active
 	lobby.visible = not active
 	play.visible = active
 	create.disabled = busy

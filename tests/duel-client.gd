@@ -14,24 +14,19 @@ func wait_for(check: Callable, seconds: float, description: String) -> bool:
 	return true
 
 func test() -> void:
-	change_scene_to_file("res://main.tscn")
-	await process_frame
-	await process_frame
-	var scene: Node = current_scene
-	var stack: Node = scene.shell.get_child(0)
-	var found := false
-	for item in stack.get_children():
-		if item is Button and "MIRA FANTASMA" in item.text:
-			item.pressed.emit()
-			found = true
-			break
-	if not found:
-		printerr("Botão do modo não encontrado")
+	var entry := str(ProjectSettings.get_setting("application/run/main_scene"))
+	if entry != "res://duel.tscn":
+		printerr("O aplicativo não abre direto no duelo: ",entry)
 		quit(1)
 		return
+	change_scene_to_file(entry)
 	await process_frame
 	await process_frame
 	var a: Control = current_scene
+	if not a.lobby.visible or a.leave.visible:
+		printerr("A tela inicial da arena não abriu.")
+		quit(1)
+		return
 	var b: Control = load("res://duel.tscn").instantiate()
 	root.add_child(b)
 	b.hide()
@@ -56,5 +51,10 @@ func test() -> void:
 		quit(1)
 		return
 	if not await wait_for(func(): return b.state.get("round")==2 and b.hunter(),8,"trocar papéis"): return
-	print("OK: menu, dois clientes Godot, sala por código, pulso, placar e inversão.")
+	a.leave.pressed.emit()
+	if not a.lobby.visible or a.play.visible or not a.token.is_empty():
+		printerr("Sair da arena não voltou à tela inicial.")
+		quit(1)
+		return
+	print("OK: abertura direta, dois clientes, placar, inversão e saída ao lobby.")
 	quit()
