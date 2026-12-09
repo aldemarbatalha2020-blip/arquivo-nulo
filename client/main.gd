@@ -3,7 +3,8 @@ extends Node3D
 const CYAN := Color("#72ebe5")
 const GOLD := Color("#ffbf72")
 const INK := Color("#101b25")
-const API_DEFAULT := "https://arquivo-nulo.workspace-230549.chatgpt.site"
+const API_DEFAULT := "https://arquivo-nulo-aldemar.onrender.com"
+const LEGACY_API_DEFAULT := "https://arquivo-nulo.workspace-230549.chatgpt.site"
 var endpoint := API_DEFAULT
 var network: HTTPRequest
 var busy := false
@@ -45,11 +46,14 @@ var preview_clues := [[3, 6], [7, 4]]
 var sound: AudioStreamPlayer
 
 func _ready() -> void:
-	endpoint = OS.get_environment("ARQUIVO_NULO_SERVER").strip_edges()
-	if endpoint.is_empty(): endpoint = API_DEFAULT
+	var override := OS.get_environment("ARQUIVO_NULO_SERVER").strip_edges()
 	var config := ConfigFile.new()
 	if config.load("user://arquivo-nulo.cfg") == OK:
-		endpoint = str(config.get_value("network","server",endpoint))
+		var saved := str(config.get_value("network","server","")).strip_edges().trim_suffix("/")
+		if saved != LEGACY_API_DEFAULT and (saved.begins_with("https://") or saved.begins_with("http://")):
+			endpoint = saved
+	if not override.is_empty():
+		endpoint = override.trim_suffix("/")
 	network = HTTPRequest.new()
 	add_child(network)
 	network.timeout = 8
