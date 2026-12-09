@@ -3,7 +3,7 @@ config_version=5
 [application]
 config/name="Arquivo Nulo Online"
 config/icon="res://icon.svg"
-run/main_scene="res://duel.tscn"
+run/main_scene="res://arena3d.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [display]

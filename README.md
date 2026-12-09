@@ -18,3 +18,23 @@ Quem está com a mira tem quatro pulsos de luz; encontrar o agente vale
 de 75 a 100 pontos (quanto mais rápido, melhor). Escapar vale 60.
 A pontuação é calculada no servidor e a revanche exige aceite dos dois.
 A missão cooperativa original está preservada no código e no servidor, mas não faz parte desta edição do aplicativo.
+
+
+## Mira Fantasma 3D — Terminal 07 (2.0)
+O Godot abre diretamente em **Terminal 07**, uma arena original de ação em
+terceira pessoa. Jogue contra um bot sem conexão ou crie uma sala 3D para
+dois. São quatro rodadas, com alternância entre marcar o rival com pulsos
+e se esconder nos corredores do porto. Os modelos, materiais e iluminação
+foram feitos para este jogo; não contém arquivos de Free Fire.
+
+No PC: WASD, Shift, mouse, Q para o visor, Espaço para pular e clique ou F
+para o pulso. No Android: arraste à esquerda para andar e à direita para
+olhar; os botões embaixo controlam pulo, visor e pulso.
+
+**Godot 4.7.2**: importe `client/project.godot` e pressione F6 para
+executar a cena selecionada ou F5 para abrir o jogo. A API antiga do duelo
+por setores continua disponível para o APK 1.3. A nova usa `/arena3d/`.
+
+Verificação local: `npm test`. Para o teste com dois clientes Godot, inicie
+`npm start` e execute `ARQUIVO_NULO_API=http://127.0.0.1:8787 godot
+--headless --path client --script "$(realpath tests/arena-client.gd)"`.

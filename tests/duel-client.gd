@@ -14,11 +14,7 @@ func wait_for(check: Callable, seconds: float, description: String) -> bool:
 	return true
 
 func test() -> void:
-	var entry := str(ProjectSettings.get_setting("application/run/main_scene"))
-	if entry != "res://duel.tscn":
-		printerr("O aplicativo não abre direto no duelo: ",entry)
-		quit(1)
-		return
+	var entry := "res://duel.tscn"
 	change_scene_to_file(entry)
 	await process_frame
 	await process_frame
