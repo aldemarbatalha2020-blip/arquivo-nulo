@@ -231,6 +231,7 @@ func build_ui() -> void:
 	join_field.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	joinrow.add_child(join_field)
 	joinrow.add_child(button("  ENTRAR  ",join_room))
+	stack.add_child(button("MIRA FANTASMA • DUELO ONLINE", func(): get_tree().change_scene_to_file("res://duel.tscn")))
 	stack.add_child(button("EXPLORAR CENÁRIO • TREINO OFFLINE",training))
 	host_field=LineEdit.new()
 	host_field.placeholder_text="Endereço do servidor"
