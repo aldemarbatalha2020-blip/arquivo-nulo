@@ -106,25 +106,26 @@ func build() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sk := ProceduralSkyMaterial.new()
-	sk.sky_top_color = Color("#142735")
-	sk.sky_horizon_color = Color("#dea481")
+	sk.sky_top_color = Color("#17324d")
+	sk.sky_horizon_color = Color("#aa857c")
 	sk.ground_bottom_color = Color("#293947")
-	sk.ground_horizon_color = Color("#dea481")
+	sk.ground_horizon_color = Color("#aa857c")
 	sk.sun_angle_max = 17
 	sky.sky_material = sk
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#a1b8cf")
-	env.ambient_light_energy = .65
+	env.ambient_light_color = Color("#9eb8d5")
+	env.ambient_light_energy = .51
 	env.fog_enabled = true
 	env.fog_light_color = Color("#bda58c")
-	env.fog_density = .006
+	env.fog_density = .0045
+	env.fog_sky_affect = .18
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-23,-54,0)
+	sun.rotation_degrees = Vector3(-29,-54,0)
 	sun.light_color = Color("#ffd2a6")
-	sun.light_energy = 1.12
+	sun.light_energy = .86
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 62.0
 	add_child(sun)
@@ -202,6 +203,21 @@ void fragment() {
 	for i in range(18):
 		box(self,Vector3(-1.4,.008,-22+i*2.55),Vector3(.085,.012,1.4),"#d1ac66")
 		box(self,Vector3(1.4,.008,-22+i*2.55),Vector3(.085,.012,1.4),"#d1ac66")
+	for i in range(25):
+		var xx := -57.0 + i*4.7
+		var z := -49.0-rng.randf_range(0,7)
+		var height := rng.randf_range(3.0,8.0)
+		var pine := CylinderMesh.new()
+		pine.height = height
+		pine.top_radius = .04
+		pine.bottom_radius = height*.24
+		pine.radial_segments = 6
+		mesh(self,pine,Vector3(xx,height*.5,z),"#253943")
+	for i in range(12):
+		var x := -21.0 + (i%6)*8.4
+		var z := -23.0 if i < 6 else 23.0
+		box(self,Vector3(x,.25,z),Vector3(.29,.5,.29),"#8d744f")
+		box(self,Vector3(x,.46,z),Vector3(.33,.1,.33),"#c49b5f")
 	for i in range(20):
 		var xx := -56.0+i*5.9
 		var hz := -35.0-rng.randf_range(0,12)
@@ -229,6 +245,10 @@ func agent(primary: bool) -> Node3D:
 	mesh(root,torso,Vector3(0,1.16,0),outfit)
 	box(root,Vector3(0,1.21,.21),Vector3(.34,.47,.21),dark)
 	box(root,Vector3(0,1.34,.326),Vector3(.14,.035,.025),glow,false,1.1)
+	box(root,Vector3(0,1.14,.334),Vector3(.255,.17,.055),"#304a51")
+	for j in [-1,1]:
+		box(root,Vector3(j*.15,1.22,.34),Vector3(.033,.32,.025),"#9eafa9")
+		box(root,Vector3(j*.125,.92,.193),Vector3(.094,.086,.064),"#6e726a")
 	box(root,Vector3(0,.89,0),Vector3(.42,.19,.33),dark)
 	var helmet := SphereMesh.new()
 	helmet.radius = .195
@@ -245,13 +265,20 @@ func agent(primary: bool) -> Node3D:
 		root.add_child(leg)
 		tube(leg,Vector3(0,-.17,0),.123,.096,.34,outfit)
 		box(leg,Vector3(0,-.47,0),Vector3(.17,.35,.177),dark)
+		box(leg,Vector3(0,-.34,-.091),Vector3(.135,.123,.068),outfit)
 		box(leg,Vector3(0,-.765,-.054),Vector3(.185,.16,.29),dark)
 		var arm := Node3D.new()
 		arm.name = "ArmL" if side<0 else "ArmR"
 		arm.position = Vector3(side*.33,1.42,0)
 		root.add_child(arm)
-		tube(arm,Vector3(0,-.14,0),.105,.081,.28,outfit)
-		box(arm,Vector3(0,-.34,-.03),Vector3(.15,.23,.15),dark)
+		var shoulder := SphereMesh.new()
+		shoulder.radius = .113
+		shoulder.height = .21
+		shoulder.radial_segments = 12
+		shoulder.rings = 6
+		mesh(arm,shoulder,Vector3(0,-.015,0),outfit)
+		tube(arm,Vector3(0,-.17,0),.092,.081,.28,dark)
+		box(arm,Vector3(0,-.34,-.03),Vector3(.15,.23,.15),outfit)
 		box(arm,Vector3(0,-.44,-.05),Vector3(.13,.08,.13),glow,false,.5)
 	return root
 

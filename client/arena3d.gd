@@ -40,7 +40,6 @@ var poll := 0.0
 var pending := false
 var aim_packet := Vector2.ZERO
 var aim_round := -1
-var actor_seen := false
 var rival_known := false
 var menu: Control
 var hud: Control
@@ -529,6 +528,8 @@ func _physics_process(dt: float) -> void:
 	var side := Vector3(cos(yaw),0,-sin(yaw))
 	var pivot := actor.position+Vector3(0,1.51,0)
 	var desired := pivot-front*(2.5 if zoom else 4.45)+side*(.53 if zoom else .83)+Vector3(0,.4-pitch*3.6,0)
+	desired.x = clampf(desired.x,-23.65,23.65)
+	desired.z = clampf(desired.z,-23.65,23.65)
 	var cast := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(pivot,desired))
 	if cast.has("position"):
 		var at: Vector3 = cast["position"]
