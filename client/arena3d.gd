@@ -1,6 +1,7 @@
 extends Node3D
 
 const Yard = preload("res://drydock.gd")
+const ArenaOverlay = preload("res://arena_overlay.gd")
 const API := "https://arquivo-nulo-aldemar.onrender.com"
 const SEA := Color("#8cefe7")
 const SAND := Color("#f0c082")
@@ -46,7 +47,8 @@ var hud: Control
 var status: Label
 var points: Label
 var info: Label
-var ret: Label
+var overlays: Control
+var target_speed := 0.0
 var title_label: Label
 var join_field: LineEdit
 var notice: Label
@@ -71,6 +73,7 @@ func _ready() -> void:
 	rival = world.agent(false)
 	actor.hide()
 	rival.hide()
+	place_menu_actor()
 	cam = Camera3D.new()
 	cam.near = .09
 	cam.current = true
@@ -135,9 +138,9 @@ func build_ui() -> void:
 	var stack := VBoxContainer.new()
 	frame.add_child(stack)
 	stack.add_theme_constant_override("separation",10)
-	label(stack,"ALDEMAR STUDIOS   /   ARENA TÁTICA ARCADE",14,SEA)
+	label(stack,"ALDEMAR STUDIOS    /    PROTOCOLO DE ARENA",14,SEA)
 	label(stack,"MIRA FANTASMA",41)
-	label(stack,"TERMINAL 07",22,SAND)
+	label(stack,"TERMINAL 07    /    OPERADOR 09",20,SAND)
 	var subtitle := label(stack,"Duelo 3D em terceira pessoa. Alterne entre evadir e marcar o rival com pulsos de luz.",16,Color("#d1e1e4"))
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button(stack,"TREINAR COM BOT",practice)
@@ -169,10 +172,9 @@ func build_ui() -> void:
 	points = label(info_stack,"",16,SAND)
 	info = label(info_stack,"",15,Color("#d2e2e7"))
 	copy_button = button(info_stack,"COPIAR CÓDIGO",func():DisplayServer.clipboard_set(code))
-	ret = label(hud,"┼",38,SEA)
-	ret.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	ret.offset_left = -12
-	ret.offset_top = -21
+	overlays = ArenaOverlay.new()
+	hud.add_child(overlays)
+	overlays.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var exit_btn := button(hud,"SAIR",leave)
 	exit_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	exit_btn.offset_left = -90
@@ -209,6 +211,8 @@ func enter() -> void:
 	menu.hide()
 	hud.show()
 	actor.show()
+	actor.scale = Vector3.ONE
+	actor.rotation.y = yaw
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	will_capture = false
 
@@ -230,12 +234,20 @@ func leave() -> void:
 	actor.hide()
 	rival.hide()
 	menu.show()
+	place_menu_actor()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func place_menu_actor() -> void:
+	actor.position = Vector3(2.4,0,20.0)
+	actor.rotation.y = -2.94
+	actor.show()
+	actor.motion(0.0,1.0)
 
 func spawn() -> void:
 	p = Vector2(1,-19) if you==1 else Vector2(-1,19)
 	q = Vector2(-1,19) if you==1 else Vector2(1,-19)
 	target = q
+	target_speed = 0.0
 	yaw = PI if you==1 else 0.0
 	pitch = -.105
 	leap = 0
@@ -478,8 +490,9 @@ func look(delta: Vector2, sensitivity: float) -> void:
 func _physics_process(dt: float) -> void:
 	elapsed += dt
 	if stage=="menu":
-		cam.position = Vector3(21.0+sin(elapsed*.11)*3,13,25)
-		cam.look_at(Vector3(-5,1,-9),Vector3.UP)
+		cam.position = Vector3(.0+sin(elapsed*.22)*.47,1.73,24.05)
+		cam.look_at(Vector3(.04,1.0,19.55),Vector3.UP)
+		cam.fov = 62.0
 		return
 	clock = maxf(0,clock-dt)
 	fire_time = maxf(0,fire_time-dt)
@@ -504,6 +517,7 @@ func _physics_process(dt: float) -> void:
 		if not busy and poll<=0 and not token.is_empty():
 			send("tick",{"id":code,"token":token,"n":round_idx,"p":[p.x,p.y],"yaw":yaw,"fire":pending and aim_round==round_idx,"aim":[aim_packet.x,aim_packet.y]})
 			pending = false
+	var old_p := p
 	if can_move():
 		var stick := analog+Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		stick = stick.limit_length()
@@ -518,12 +532,17 @@ func _physics_process(dt: float) -> void:
 	var prior := q
 	q = q.lerp(target,minf(1.0,dt*10.0))
 	actor.position = Vector3(p.x,leap,p.y)
-	actor.rotation.y = yaw
-	world.animate_agent(actor,elapsed,vel.length())
+	var movement := (p-old_p)/maxf(.001,dt)
+	var orient := yaw
+	if not zoom and movement.length()>.45:
+		orient = atan2(-movement.x,-movement.y)
+	actor.rotation.y = lerp_angle(actor.rotation.y,orient,minf(1.0,dt*15.0))
+	world.animate_agent(actor,dt,movement.length(),leap>.08)
 	rival.position = Vector3(q.x,0,q.y)
 	rival.rotation.y = lerp_angle(rival.rotation.y,rival_yaw,minf(1.0,dt*12))
 	rival.visible = rival_known and stage in ["hide","hunt","pause"]
-	world.animate_agent(rival,elapsed,prior.distance_to(q)/maxf(.001,dt))
+	target_speed = lerpf(target_speed,clampf(prior.distance_to(q)/maxf(.001,dt),0,9.0),minf(1.0,dt*6.0))
+	world.animate_agent(rival,dt,target_speed)
 	var front := Vector3(forward().x,0,forward().y)
 	var side := Vector3(cos(yaw),0,-sin(yaw))
 	var pivot := actor.position+Vector3(0,1.51,0)
@@ -542,7 +561,13 @@ func _physics_process(dt: float) -> void:
 func refresh() -> void:
 	title_label.text = "TERMINAL 07  /  "+("TREINO" if offline else "SALA "+code)
 	points.text = "RODADA %d/4   •   VOCÊ %s  ×  %s RIVAL" % [round_idx+1,scores[you],scores[1-you]]
-	ret.visible = stage=="hunt" and is_tracker()
+	overlays.active = stage=="hunt" and is_tracker()
+	overlays.zoomed = zoom
+	overlays.flash = fire_time
+	overlays.stick_active = left_id>=0
+	overlays.stick_origin = touch_center
+	overlays.stick_axis = analog
+	overlays.queue_redraw()
 	fire_button.visible = is_tracker()
 	fire_button.disabled = stage!="hunt" or charges<1
 	fire_button.text = "PULSO  "+str(charges)

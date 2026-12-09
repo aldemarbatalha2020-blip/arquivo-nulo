@@ -38,3 +38,19 @@ por setores continua disponível para o APK 1.3. A nova usa `/arena3d/`.
 Verificação local: `npm test`. Para o teste com dois clientes Godot, inicie
 `npm start` e execute `ARQUIVO_NULO_API=http://127.0.0.1:8787 godot
 --headless --path client --script "$(realpath tests/arena-client.gd)"`.
+
+
+## Operador 09 — 2.1
+A versão 2.1 troca a figura procedural da arena por uma malha humana
+texturizada de **Microsoft Rocketbox**, com esqueleto e clipes de repouso,
+caminhada e corrida. O jogo usa duas cores de uniforme, visor dinâmico e
+uma indicação de controle por toque. O cenário ganhou chapas de metal,
+sinalização e silhueta de equipamento portuário. As regras, controles de
+duelo e API continuam compatíveis com a versão 2.0.
+
+Créditos: **Microsoft Rocketbox Avatar Library**, © Microsoft 2020,
+[M.I.T.](client/models/ROCKETBOX_LICENSE.txt).
+[Origem](https://github.com/microsoft/Microsoft-Rocketbox). O modelo
+Male_Adult_09 e as animações masculinas de repouso, caminhada e corrida foram
+convertidos para glTF, com clipes ajustados ao esqueleto e uniformes adaptados
+para o Terminal 07. Nenhum recurso de Free Fire foi utilizado.

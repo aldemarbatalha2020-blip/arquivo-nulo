@@ -22,6 +22,17 @@ func go() -> void:
 	await process_frame
 	var a: Node = current_scene
 	expect(a.has_method("practice"),"a abertura não é a arena 3D")
+	expect(a.actor.skeleton.get_bone_count()>=70,"o humano importado precisa de um esqueleto completo")
+	var anim: AnimationPlayer = a.actor.animator
+	expect(anim.has_animation("Idle") and anim.has_animation("Walk") and anim.has_animation("Run"),"clipes humanos ausentes")
+	var bone := int(a.actor.skeleton.find_bone("Bip01 L Thigh"))
+	expect(bone>=0,"osso de referência ausente")
+	a.actor.motion(6.8,1)
+	anim.advance(.25)
+	var pose: Quaternion = a.actor.skeleton.get_bone_pose_rotation(bone)
+	anim.advance(.21)
+	var next_pose: Quaternion = a.actor.skeleton.get_bone_pose_rotation(bone)
+	expect(a.actor.action==&"Run" and absf(pose.dot(next_pose))<.9999,"corrida não move o esqueleto")
 	a.practice()
 	expect(a.stage=="hide" and a.menu.visible==false,"lobby e modo treino")
 	expect(a.walk(Vector2(-17,-10))==false,"galpão não bloqueia")
@@ -55,5 +66,5 @@ func go() -> void:
 	if not await wait_for(func():return a.charges==6 and b.charges==6,5):
 		expect(false,"pulso online não sincronizou.")
 		return
-	print("OK: cena 3D principal, cenário e treino; dois clientes online e pulso sincronizado.")
+	print("OK: rig humano e corrida animada; treino; dois clientes online e pulso sincronizado.")
 	quit()
