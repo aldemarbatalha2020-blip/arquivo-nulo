@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: arquivo-nulo
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: off

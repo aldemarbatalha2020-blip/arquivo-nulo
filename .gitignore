@@ -1,0 +1,5 @@
+client/.godot/
+build/
+dist/
+*.keystore
+*.jks
